@@ -8,6 +8,12 @@ import requests
 from media import ff, finish, duration
 
 H3 = "MiniMax-H3"
+CLEAN_FRAME = (
+    "【全段画面要求】生成全屏实拍画面。视频1仅参考动作、表情、构图、运镜、切点和节奏。"
+    "忽略参考素材中后期叠加的中文及其他语言的硬字幕、标题、价格标签、贴纸和装饰边框。"
+    "在原字幕位置自然延续被遮挡的手部、商品和背景纹理，保持主体比例与完整构图。"
+    "对白和旁白只通过声音表达，全程无字幕、无文字叠层。保留商品实物的品牌、型号、按键标记与真实界面。\n"
+)
 MODELS = {H3: 9, "happywan": 50, "seedance-2.5": 30,
           "seedance-2.0": 9, "seedance-2.0-mini": 9, "seedance-2.0-fast": 9}
 META = "https://metaso.cn/api/minimax/v2/"
@@ -139,8 +145,8 @@ def run(path, pool, paid):
             ff("-ss", begin, "-i", source, "-t", seconds, "-vf", "scale=720:-2,fps=30",
                "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", clip)
             labels = [f"图片{i}用于{role}" for i, role in enumerate(refs, 1)]
-            prompt = f"原片{begin}–{shot['end']}秒。替换来源：{'，'.join(labels)}。"
-            prompt += "保留视频1的动作表情、机位、切点和节奏。" + plan.get("style", "") + shot["prompt"]
+            prompt = CLEAN_FRAME + f"原片{begin}–{shot['end']}秒。替换来源：{'，'.join(labels)}。"
+            prompt += plan.get("style", "") + shot["prompt"]
             prompt += "锁定替换身份与商品，禁止还原旧主体、拼图、字幕、贴纸、水印和配乐。"
             files = [("image", assets.get(p, root / p)) for p in refs.values()] + [("video", clip)]
             voice = shot.get("voice", plan.get("voice"))

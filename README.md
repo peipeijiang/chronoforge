@@ -54,8 +54,9 @@ flowchart TD
     D --> E
     E --> F["Python · 校验时间线"]
     F -.-> G["Image 2.6 · 补图"]
-    F --> H{"视频请求有缓存？"}
-    G --> H
+    F --> P["逐段加入无字幕画面要求"]
+    G --> P
+    P --> H{"视频请求有缓存？"}
     D -.-> I["ReelCue · 分析伴奏"]
     I -.-> J["Suno V6 · 纯音乐"]
     H -->|否| K["秘塔 · H3 / HappyWan / Seedance"]
@@ -66,12 +67,12 @@ flowchart TD
     L --> M["FFmpeg · 顺序拼接与混音"]
     J -.-> M
     M -.-> N["Remotion · 定时叠字"]
-    M --> O["MP4 + JSON + assets/"]
+    M -->|无需叠字| O["交付一个 MP4"]
     N --> O
     classDef plan fill:#10263d,stroke:#5d9bcc,color:#f5f9ff
     classDef gen fill:#084e49,stroke:#4bc4b1,color:#ffffff
     classDef post fill:#693613,stroke:#e59759,color:#ffffff
-    class A,B,C,D,E,F,H,I plan
+    class A,B,C,D,E,F,H,I,P plan
     class G,J,K,L gen
     class X,M,N,O post
 ```
@@ -96,6 +97,14 @@ flowchart TD
 | 文字 | 全局 `style` 与分段 `prompt` 合并 | 指定握杯位置、口播重音和特写结束时刻 |
 
 普通复刻首次缺少人物照时，Codex 会询问是否上传，同时提供人物设计方案。「全自动复刻」直接根据原片和市场选人。复杂手持镜头可先用 Image 2.6 制作入景参考，真实商品图仍随段提交。如果只拍到了杯子正面，就调整机位，避免凭空设计背面的开关。
+
+### 硬字幕怎么处理
+
+**默认跟随原片，每条只交付一个 MP4。** 原片有字幕时，Codex 按实际口播把目标语言字幕写入 `overlays`，由 Remotion 在后期渲染。原片没有字幕时，即使有旁白也默认不加字幕。你可以在复刻指令中指定其他做法。
+
+方案 A 直接使用带有原始画面的静音切片。[执行器](remake.py) 在每段提示词开头加入 `CLEAN_FRAME`，要求模型忽略硬字幕、标题和贴纸，自然补全遮挡区域，保留商品标识、按键和真实界面。后期保持全屏构图，避免用边框、留白或大幅裁切遮字。
+
+在一次 C100 墨西哥西语测试中，MiniMax-H3 参考了带中文字幕的前 6.63 秒。抽查 7.29 秒原始输出时，未见中文硬字幕残留。提示词无法保证每段都消除硬字幕，发现残留时会标明时段。
 
 ## 48 秒案例
 
@@ -194,5 +203,6 @@ python3 remake.py --run --workers 4 project/clip-01.json project/clip-02.json
 ```
 
 - **保留项目目录。** 参考文件路径相对 JSON 解析。每条片使用独立文件名，避开原片同名路径。输出同名 MP4，生成图在 `assets/`，任务记录与片段在 `.chronoforge/`。
+- **升级后重跑旧项目。** 新增的 `CLEAN_FRAME` 会改变旧版视频请求的缓存键。首次使用新版执行 `--run` 可能重新生成所有旧片段并产生费用。
 - **恢复已知任务。** 脚本在提交前写入记录，用文件锁保护相同请求。已获得任务 ID 时，重新运行同一份 JSON 可续查或下载。只有待提交记录时，先向服务商核对是否已建单。
 - **限制重试。** 明确失败时同一模型最多再试一次。下载失败最多尝试三次。更新共享素材前，先确认哪些片段会受影响。

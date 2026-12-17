@@ -54,8 +54,9 @@ flowchart TD
     D --> E
     E --> F["Python · check timing"]
     F -.-> G["Image 2.6 · images"]
-    F --> H{"Video cached?"}
-    G --> H
+    F --> P["Add clean-frame instructions per clip"]
+    G --> P
+    P --> H{"Video cached?"}
     D -.-> I["ReelCue · music profile"]
     I -.-> J["Suno V6 · score"]
     H -->|No| K["Metaso · H3 / HappyWan / Seedance"]
@@ -66,12 +67,12 @@ flowchart TD
     L --> M["FFmpeg · trim and mix"]
     J -.-> M
     M -.-> N["Remotion · text overlays"]
-    M --> O["MP4 + JSON + assets/"]
+    M -->|No overlays| O["Deliver one MP4"]
     N --> O
     classDef plan fill:#10263d,stroke:#5d9bcc,color:#f5f9ff
     classDef gen fill:#084e49,stroke:#4bc4b1,color:#ffffff
     classDef post fill:#693613,stroke:#e59759,color:#ffffff
-    class A,B,C,D,E,F,H,I plan
+    class A,B,C,D,E,F,H,I,P plan
     class G,J,K,L gen
     class X,M,N,O post
 ```
@@ -96,6 +97,14 @@ flowchart TD
 | Text | Global `style` plus segment `prompt` | Specify grip, emphasis and the exact end of the close-up |
 
 When a portrait is missing, Codex offers a casting concept and asks whether you want to upload a photo. Request a “fully automatic remake” to let it choose from the reference and market. For complex hand contact, Image 2.6 can stage the pose alongside the real product photos. If only the front is visible, adjust the camera angle to avoid inventing a switch on the back.
+
+### Handling burned-in captions
+
+**By default, each remake follows the source caption style and delivers one MP4.** If the source has captions, Codex times the target-language text to the actual speech and writes it to `overlays` for Remotion. If the source has no captions, narration alone does not trigger them. You can override either choice in your request.
+
+Approach A uses the muted source clip with its original pixels. The [runner](remake.py) prepends `CLEAN_FRAME` to each prompt. It asks the model to ignore burned-in captions, titles and stickers, reconstruct the covered area and preserve product markings, controls and real interfaces. Postproduction keeps the full frame and avoids hiding text with borders, padding or aggressive cropping.
+
+In one Mexican Spanish C100 test, MiniMax-H3 used a 6.63-second reference with Chinese captions. Sampled frames of the 7.29-second raw output showed no remaining Chinese captions. Prompting alone cannot guarantee this for every clip. The skill calls for reporting timestamps if text remains.
 
 ## The 48-second example
 
@@ -194,5 +203,6 @@ python3 remake.py --run --workers 4 project/clip-01.json project/clip-02.json
 ```
 
 - **Keep the project directory.** Paths resolve relative to the JSON file. Give each film a separate name, distinct from its source. The MP4 shares the JSON stem. Generated images live in `assets/`, while task records and clips live in `.chronoforge/`.
+- **Rerunning older projects.** Adding `CLEAN_FRAME` changes the video request cache keys. The first `--run` after upgrading may regenerate all clips from the previous version and incur charges.
 - **Resume known tasks.** The runner records intent before submission and locks identical requests. With a task ID, rerun the same JSON to resume polling or downloading. If only a pending record exists, reconcile it with the provider first.
 - **Bound retries.** A confirmed failure allows one more attempt with the same model. Downloads get up to three attempts. Check which clips use a shared asset before replacing it.
