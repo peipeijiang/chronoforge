@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="ChronoForge">
+  <title>ChronoForge</title>
+  <rect width="120" height="120" rx="29" fill="#0e1b2d"/>
+  <path d="M95 36 64 18a8 8 0 0 0-8 0L24 36a8 8 0 0 0-4 7v34a8 8 0 0 0 4 7l32 18a8 8 0 0 0 8 0L95 84" stroke="#63e0cb" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+  <path d="M48 40 83 60 48 80Z" fill="#f3f9ff" stroke="#f3f9ff" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M90 46h14l-7 9Z" fill="#ffab66"/>
+  <path d="M97 54v19" stroke="#ffab66" stroke-width="5" stroke-linecap="round"/>
+</svg>

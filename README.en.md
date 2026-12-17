@@ -1,16 +1,128 @@
-# ChronoForge
+[简体中文](README.md) · **English**
 
-**[简体中文](README.md) · [Install](#install) · [Offline example](#offline-example) · [Skill](SKILL.md)**
+<p align="center"><img src="assets/logo.svg" width="108" alt="ChronoForge"></p>
+<h1 align="center">ChronoForge</h1>
 
-Adapt a product video to your own photos and market while keeping the original gestures, camera moves and cuts. If the presenter holds the product upside down, give Codex a timestamp to remake that segment.
+<p align="center"><strong>Turn a product video into independently editable AI clips.</strong></p>
 
-> Use $chronoforge to adapt this video for Mexico with my photos of the travel mug. Keep the opening question and lid close-up. Use Mexican Spanish for the dialogue.
+<p align="center">
+  <a href="https://github.com/peipeijiang/chronoforge/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/peipeijiang/chronoforge/validate.yml?branch=main&amp;style=for-the-badge&amp;label=timeline" alt="Timeline CI"></a>
+  <a href="https://github.com/peipeijiang/chronoforge/blob/main/.github/workflows/validate.yml"><img src="https://img.shields.io/badge/Python-3.10%20%7C%203.12-245c83?style=for-the-badge" alt="Python 3.10 and 3.12"></a>
+  <a href="SKILL.md"><img src="https://img.shields.io/badge/Codex-Skill-167565?style=for-the-badge" alt="Codex Skill"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/docs-ZH%20%2F%20EN-96521e?style=for-the-badge" alt="中文 / English"></a>
+</p>
 
-<img src="assets/readme/timeline.svg" width="100%" alt="A 48-second timeline with six segments. Only segment 3, from 16 to 24 seconds, needs a new take.">
+Give Codex a reference video and photos of your product. ChronoForge follows the original edit while adapting the presenter, product, location and dialogue to your market. Use a timecode to request a retake.
 
-In a local test with simulated provider responses and real FFmpeg assembly, the first run produced six segments. Revising the third triggered **one new video request**. The other five came from the cache and the final cut still ran for 48 seconds. [See the example timeline](examples/48s.json)
+> Use `$chronoforge` to remake this 48-second travel mug ad in Mexican Spanish. Use my mug photos. Keep the opening question and the 1.2-second lid close-up.
 
-## Install
+**[Quick start](#quick-start) · [Retake segment 3](#the-48-second-example) · [Shot list](examples/48s.json)**
+
+## Core techniques
+
+<picture>
+  <source media="(max-width: 640px)" srcset="assets/readme/features-1.en.mobile.svg">
+  <img src="assets/readme/features-1.en.svg" width="100%" alt="Read the edit · Cut on action and speech · Mark changes of scene · Isolate product inserts · Favor sentence breaks / Group shots · Keep a 1.2 s insert in place · Group adjacent shots · Retain cuts in the prompt · Render jobs separately">
+</picture>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="assets/readme/features-2.en.mobile.svg">
+  <img src="assets/readme/features-2.en.svg" width="100%" alt="Build references · Ground the product in real photos · Use verified SKU views · Add cast and location · Stage difficult poses / Bind references · Give each input a specific job · Video guides movement · Images define appearance · Audio guides the voice">
+</picture>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="assets/readme/features-3.en.mobile.svg">
+  <img src="assets/readme/features-3.en.svg" width="100%" alt="Separate audio · Keep the dialogue in front · Isolate and transcribe · Analyze rhythm and energy · Duck music under speech / Run in parallel · Render separately, join in order · Select a model per film · Share workers across films · Assemble in timeline order">
+</picture>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="assets/readme/features-4.en.mobile.svg">
+  <img src="assets/readme/features-4.en.svg" width="100%" alt="Retake one segment · Reuse clips by request fingerprint · Hash payload and revision · Reuse matching results · Revise clip 03 in isolation / Finish in layers · Edit text over cached video · Trim and mix in FFmpeg · Time text with Remotion · Adjust position and pop">
+</picture>
+
+## Workflow
+
+Codex interprets the shots and writes editable JSON. The runner packages each muted clip, its images, a voice sample and the prompt into a single request. Dashed arrows mark optional steps.
+
+```mermaid
+flowchart TD
+    A["Video + photos + market"] --> B["Codex · cuts and dialogue"]
+    B -.-> C["Missing portrait · ask or auto-cast"]
+    B -.-> D["Demucs + Whisper · voice and script"]
+    B --> E["Codex · shot list JSON"]
+    C --> E
+    D --> E
+    E --> F["Python · check timing"]
+    F -.-> G["Image 2.6 · images"]
+    F --> H{"Video cached?"}
+    G --> H
+    D -.-> I["ReelCue · music profile"]
+    I -.-> J["Suno V6 · score"]
+    H -->|No| K["Metaso · H3 / HappyWan / Seedance"]
+    K -->|Failed · retry once| K
+    K -->|Uncertain| X["Pause and reconcile"]
+    H -->|Yes| L["Clips with enough footage"]
+    K -->|Download| L
+    L --> M["FFmpeg · trim and mix"]
+    J -.-> M
+    M -.-> N["Remotion · text overlays"]
+    M --> O["MP4 + JSON + assets/"]
+    N --> O
+    classDef plan fill:#10263d,stroke:#5d9bcc,color:#f5f9ff
+    classDef gen fill:#084e49,stroke:#4bc4b1,color:#ffffff
+    classDef post fill:#693613,stroke:#e59759,color:#ffffff
+    class A,B,C,D,E,F,H,I plan
+    class G,J,K,L gen
+    class X,M,N,O post
+```
+
+| Stage | Owner | Output | Ready when |
+| --- | --- | --- | --- |
+| Read the edit | Codex | Cuts, actions and dialogue | The whole source is covered, including short inserts |
+| Prepare images | Codex, Image 2.6 | Product views, presenter and location | Product angles come from real photos and each image has a role |
+| Plan jobs | [remake.py](remake.py) | Segment requests | The timeline matches the source within 0.05 s and image counts fit the model |
+| Render | Metaso, optional Suno V6 | Cached clips and score | Required files have downloaded and clips have enough footage |
+| Assemble | [FFmpeg calls](media.py), [Remotion layers](overlay.jsx) | Matching MP4 | Clips are trimmed and mixed, and any captions have rendered |
+
+## What to keep and what to replace
+
+**Which actions should stay? Which details should change?** Assigning a role to each reference lets the prompt distinguish the performance to follow from the person or product to show.
+
+| Input | Request binding | Travel mug example |
+| --- | --- | --- |
+| Source | Muted segment as `reference_video` | Keep the lift, wrist turn, overhead shot and cut back to the presenter |
+| Images | Numbered `reference_image` inputs in `refs` order | Use the portrait for identity, real mug for lid geometry and room for lighting |
+| Voice | `voice` supplies `reference_audio` | Use the speaker’s vocal tone with new Mexican Spanish dialogue |
+| Text | Global `style` plus segment `prompt` | Specify grip, emphasis and the exact end of the close-up |
+
+When a portrait is missing, Codex offers a casting concept and asks whether you want to upload a photo. Request a “fully automatic remake” to let it choose from the reference and market. For complex hand contact, Image 2.6 can stage the pose alongside the real product photos. If only the front is visible, adjust the camera angle to avoid inventing a switch on the back.
+
+## The 48-second example
+
+**A shot can last 1.2 seconds. A generation job can contain several shots.** Mark changes in cast or location and both edges of each product insert. Favor sentence endings for dialogue. Group short shots into adjacent jobs, usually 4–10 seconds. Continuous actions can run up to 15 seconds. Explain any segment over 10 seconds in `reason`.
+
+<img src="assets/readme/timeline.svg" width="100%" alt="Six segments covering 48 seconds. The third spans seconds 16 to 24.">
+
+The third segment in the [example timeline](examples/48s.json) starts at 16 seconds. The `end` field uses the source clock. Action cues start at zero inside each job. The original prompt asks for a 1.2-second lid close-up, then a medium shot of the presenter tapping the lid.
+
+```json
+{
+  "end": 24,
+  "prompt": "0–1.2秒特写杯盖，随后切回中景，食指轻敲盖面。"
+}
+```
+
+If a finger obscures the lid, change only this segment’s `prompt`. To sample another take with identical instructions, increment its `revision`. The runner hashes the request body and revision with SHA-256 to locate a cached result.
+
+| Change | Work repeated |
+| --- | --- |
+| Edit the gesture in segment 3 | Render that clip and reassemble |
+| Replace a shared product photo | Render every segment referencing that image |
+| Adjust caption timing | Reuse the video clips and run local postproduction |
+
+In a local test with six segments, revising the third triggered **one new video request**. Five clips came from cache and FFmpeg produced a 48-second cut. Simulated responses tested reuse and timing. Product fidelity, lip sync and voice matching require visual and audio review.
+
+## Quick start
 
 Use Git, Python 3.10+, FFmpeg and ffprobe on macOS or Linux. Check for an existing installation before cloning.
 
@@ -20,40 +132,49 @@ cd ~/.agents/skills/chronoforge
 python3 -m pip install requests
 ```
 
-Start a new Codex session and invoke `$chronoforge` with a reference video and photos of the target product. You can supply a portrait, location, voice sample or script. If a presenter is needed and no portrait is available, Codex offers a casting concept and asks about uploading a photo. Specify “fully automatic” to let it choose.
-
-## Offline example
-
-From the repository root, create a 48-second placeholder and check the timing of the example shot list without credentials.
+**Check a timeline offline.** From the repository root, create a 48-second placeholder and run the example without credentials. Repeat just the second line for subsequent checks.
 
 ```bash
 ffmpeg -v error -n -f lavfi -i color=s=360x640:r=5:d=48 -c:v libx264 examples/reference.mp4
 python3 remake.py examples/48s.json
 ```
 
-Expect `48s.json MiniMax-H3 [7.5, 8.5, 8, 8, 7, 9]`. Run just the second command to repeat the check.
+```text
+48s.json MiniMax-H3 [7.5, 8.5, 8, 8, 7, 9]
+```
 
-## How a remake works
+**Remake your own video.** Attach the source and product photos in a new Codex session. Specify the market and replacements. You can supply a portrait, location photo, script and voice sample.
 
-- **Cut**　Codex marks changes of presenter or location and cuts to product-only shots. Jobs run 4–15 seconds, usually 4–10. Short inserts keep their timing within an adjacent job.
-- **Replace**　Combine real photos of the same SKU. Adjust the angle if a view is missing. UpDrama Image 2.6 can supply presenter and scene references.
-- **Generate**　Independent jobs run in parallel with muted source clips, selected images and optional voice samples. The default is MiniMax-H3 via Metaso.
-- **Finish**　Optional voice separation and music analysis guide a Suno V6 instrumental. FFmpeg assembles and mixes clips. Remotion renders captions and stickers when needed.
+> $chronoforge Make fully automatic remakes of both videos with the same presenter and product. Use the default model for the first and HappyWan for the second. Preserve each edit’s rhythm.
 
-Codex follows [SKILL.md](SKILL.md) to analyze the reference and write JSON. The Python runner consumes that timeline. Name each JSON separately from the original video. The output MP4 shares the JSON stem. Keep `.chronoforge/` and `assets/` in the project directory to reuse clips and references.
+## Models and dependencies
 
-### Provider setup
+Set `METASO_API_KEY` in the Codex environment. For images or music, also set `UPDRAMA_API_KEY` or `LK888_API_KEY`. Paid runs send the required references to the selected providers.
 
-Set credentials in the environment running Codex. Paid runs send the required reference media to the selected providers.
+| Metaso model ID | Runner default | Images per job |
+| --- | --- | --- |
+| `MiniMax-H3` (default) | `768P` | 9 |
+| `happywan` | `720p` | 50 |
+| `seedance-2.0` / `seedance-2.0-mini` / `seedance-2.0-fast` | `720p` | 9 |
+| `seedance-2.5` | `720p` | 30 |
 
-- **`METASO_API_KEY`**　Video generation. Choose `MiniMax-H3` (default), `happywan`, `seedance-2.0`, `seedance-2.0-mini`, `seedance-2.0-fast` or `seedance-2.5`.
-- **`UPDRAMA_API_KEY` or `LK888_API_KEY`**　Optional `tt-image-2.6` images and `suno-v6` music.
+Set `model` and `resolution` per JSON file. The runner caps each job at 15 seconds and each video request body at 64 MiB. [Metaso media requirements, resolutions and billing](https://metaso.cn/minimax-h3/api-docs/llms.txt)
+
+| Component | Purpose | Invoked by |
+| --- | --- | --- |
+| [Codex Skill](SKILL.md) | Analyze the source, prepare references and write JSON | Codex |
+| [Demucs](https://github.com/facebookresearch/demucs) / [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | Isolate and transcribe speech | Codex in separate steps |
+| ReelCue’s `cue.py profile` | Analyze tempo and energy | Codex using an optional local tool |
+| UpDrama `tt-image-2.6` / `suno-v6` | Generate `images` or `music` when requested | Python |
+| [FFmpeg](https://ffmpeg.org/) / ffprobe | Probe, trim, concatenate and duck music under speech | Python |
+| [Remotion](https://www.remotion.dev/) | Render timed text, styling and pop animations from `overlays` | Python via Node.js |
 
 <details>
-<summary>Optional audio and caption dependencies</summary>
+<summary>Configure optional audio and caption tools</summary>
 
-- Voice isolation and transcription use Demucs, whisper.cpp and local Whisper weights. Music analysis uses ReelCue’s `cue.py profile`. Point the [audio commands](SKILL.md) at your Python environment, tools and model files.
-- Captions and stickers use Node.js, React and Remotion. The [renderer](media.py) looks for the CLI and Chrome Headless Shell under `~/.local/share/chronoforge-remotion/node_modules`. Install them with the following commands.
+Adjust Python, Whisper weights and ReelCue paths in [SKILL.md](SKILL.md) for your machine. Codex orchestrates audio analysis. Prepare the `voice` file and `music` prompt before running JSON directly.
+
+The built-in text layer needs Node.js, React and Chrome Headless Shell. Extend [overlay.jsx](overlay.jsx) for complex stickers and motion. Install the dependencies in their own directory.
 
 ```bash
 mkdir -p ~/.local/share/chronoforge-remotion
@@ -64,16 +185,14 @@ npx remotion browser ensure
 
 </details>
 
-## Revise one segment
+## Batch execution and recovery
 
-> At 16–24 seconds the presenter covers the lid. Move their hand lower on the mug. Regenerate segment 3 only.
-
-Edit that segment’s `prompt`, or increment its `revision` to sample again with the same prompt. Other segments reuse their cached results when their request content stays identical. Edit only `overlays` to update the captions.
-
-Run your own prompt files from the repository root. **Using `--run` submits paid jobs.** Batch multiple files in one command.
+Run your own JSON files from the repository root. **Adding `--run` submits paid jobs.** Adjust `--workers` to your quota. The default is 4.
 
 ```bash
-python3 remake.py --run project/clip-01.json project/clip-02.json
+python3 remake.py --run --workers 4 project/clip-01.json project/clip-02.json
 ```
 
-A confirmed failure allows one retry on the same model. Check provider records before retrying an uncertain submission. [Metaso model limits and billing](https://metaso.cn/minimax-h3/api-docs/llms.txt)
+- **Keep the project directory.** Paths resolve relative to the JSON file. Give each film a separate name, distinct from its source. The MP4 shares the JSON stem. Generated images live in `assets/`, while task records and clips live in `.chronoforge/`.
+- **Resume known tasks.** The runner records intent before submission and locks identical requests. With a task ID, rerun the same JSON to resume polling or downloading. If only a pending record exists, reconcile it with the provider first.
+- **Bound retries.** A confirmed failure allows one more attempt with the same model. Downloads get up to three attempts. Check which clips use a shared asset before replacing it.
