@@ -1,4 +1,4 @@
 interface:
   display_name: "ChronoForge"
-  short_description: "Compile long videos into faithful generative replicas"
-  default_prompt: "Use $chronoforge to analyze this source video and build a causally faithful long-form replica."
+  short_description: "Remake product videos in independently editable segments"
+  default_prompt: "Use $chronoforge to adapt a reference video to my product and market, keeping each segment independently editable."

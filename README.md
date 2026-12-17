@@ -1,239 +1,79 @@
-<div align="center">
-
-**简体中文** · [English](README.en.md)
-
 # ChronoForge
 
-**一个因果优先的 Agent Skill：把超过单次生成时长的源视频，复刻为完整长视频。**
+**[English](README.en.md) · [安装](#安装) · [离线试跑](#离线试跑) · [Skill 规则](SKILL.md)**
 
-[![Validate](https://img.shields.io/github/actions/workflow/status/peipeijiang/chronoforge/validate.yml?branch=main&style=for-the-badge&label=Validate)](https://github.com/peipeijiang/chronoforge/actions/workflows/validate.yml)
-[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-ChronoForge-6D5AE6?style=for-the-badge)](SKILL.md)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FFmpeg](https://img.shields.io/badge/FFmpeg-Required-007808?style=for-the-badge&logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
-[![Languages](https://img.shields.io/badge/Docs-中文%20%7C%20English-1F6FEB?style=for-the-badge)](README.en.md)
+把一条带货参考片换成你的商品和目标市场，保留原片的动作、运镜和剪辑节奏。某一段商品拿反了？告诉 Codex 时间点，只重做那一段。
 
-</div>
+> 用 $chronoforge 复刻这条视频。产品换成我上传的随行杯，面向墨西哥市场。保留开头的提问和杯盖特写，口播用墨西哥西语。
 
-短视频模型只能生成片段，但故事通常更长。ChronoForge 把源视频编译为证据、不可变的故事真值、锁定参考图、固定时长的生成容器、确定性拼接和分层 QA。它的核心原则是：**故事真值不可变，模型片段只是包装。**
+<img src="assets/readme/timeline.svg" width="100%" alt="48 秒示例分成 6 段。第 3 段从第 16 秒到第 24 秒，其余 5 段可复用。">
 
-ChronoForge 的目标是“参考锁定的结构与语义复刻”，不承诺逐像素克隆、运动完全一致或身份完全一致；使用者必须拥有源视频与参考素材的相应权利。
+在 48 秒的本地模拟测试中，首次生成分为 6 段。修改第 3 段后，脚本只发起 **1 次新的视频请求**，复用另 5 段并重新合成 48 秒的视频。测试使用模拟接口和真实 FFmpeg，验证了缓存与剪辑逻辑。 [查看示例时间线](examples/48s.json)
 
-## 核心功能
+## 安装
 
-ChronoForge 把长视频复刻拆成四类可验证数据：源片证据、编辑真值、模型执行请求和成片验收记录。它先完整分析源片，再把镜头、动作顺序、人物状态、道具变化和音频意图编译为不受模型单次时长限制的编辑时间线；参考图和固定时长视频只在真值冻结后生成。
-
-- **完整源片取证**：记录媒体参数、时间码、画面观察、转写、音频线索和不确定项，避免只根据少量抽帧编写提示词。
-- **故事与连续性契约**：为每个镜头保存原因、动作、反应、结果、人物状态、道具状态以及必须保留/允许变化的字段。
-- **编辑镜头与模型任务分离**：编辑镜头保持原始起止时间；模型容器只负责把相邻镜头包装成供应商允许的固定时长任务。
-- **参考图编译与人工锁定**：把人物、场景、道具和关键状态分配到有序参考槽；参考图通过 L1 QA 并由用户锁定后，才能提交视频生成。
-- **安全的付费执行**：每批调用前刷新模型契约，POST 前写入提交意图，串行创建任务，并对结果不明的提交禁用盲目重试。
-- **分层 QA 与确定性装配**：L1 验参考图、L2 验原始视频容器、L3 验最终母版；仅将通过的片段交给 FFmpeg 精确裁剪、标准化和拼接。
-
-## 工作原理
-
-```mermaid
-flowchart TD
-  subgraph A["A · 源片取证"]
-    SRC["① 源视频<br/>本地文件 · 权利确认"]
-    INIT["② ChronoForge / init_run.py<br/>ffprobe · 哈希 · 交付规格"]
-    WATCH["③ $watch / claude-video Skill<br/>全片观看 · 密集时间窗 · 转写"]
-    EVID["证据包<br/>source-evidence.json<br/>可见事实 · 编辑推断 · 未知"]
-    SRC --> INIT --> WATCH --> EVID
-  end
-
-  subgraph B["B · 创作真值与参考图"]
-    STORY["④ ChronoForge 故事编译器<br/>钩子 · 原因→动作→反应→回收<br/>人物状态 · 道具生命周期"]
-    SHOTS["⑤ 编辑镜头真值<br/>精确起止 · 动作顺序 · 音频意图"]
-    TOPO["⑥ 语义容器拓扑<br/>镜头不变 · 10秒任务只负责包装"]
-    REFS["⑦ 参考图计划<br/>人物 · 场景 · 道具 · 关键因果状态"]
-    PREFLIGHT["⑧ UpDrama 动态预检<br/>吸收 SKILL (1).md<br/>guide · model detail · request schema"]
-    IMG2["⑨ 付费模型：gpt-image-2<br/>生成/清洁参考图"]
-    L1{"⑩ L1 参考图 QA<br/>身份 · 状态 · 污染 · 畸形"}
-    LOCK{"唯一常规人工闸门<br/>锁定参考包及哈希"}
-
-    EVID --> STORY
-    STORY --> SHOTS --> TOPO
-    STORY --> REFS --> PREFLIGHT --> IMG2 --> L1
-    L1 -->|失败：只重做失败资产| REFS
-    L1 -->|通过| LOCK
-  end
-
-  subgraph C["C · 多容器视频生成"]
-    VPROMPT["⑪ ChronoForge 视频提示词编译<br/>参考职责 · 秒级时间轴 · 硬切<br/>裁剪截止点 · 音频 · 排除项"]
-    OMNI["⑫ 付费模型：omni_flash-10s × N<br/>每任务固定10秒 · 最多7张参考图"]
-    LEDGER["追加式付费账本<br/>submit intent · task ID · result hash<br/>未知提交禁止盲重试"]
-    L2{"⑬ L2 容器 QA<br/>ffprobe/FFmpeg + Watch<br/>可选 vision-tools"}
-
-    TOPO --> VPROMPT
-    LOCK --> VPROMPT
-    PREFLIGHT --> VPROMPT
-    VPROMPT --> LEDGER --> OMNI --> L2
-    L2 -->|参考图失败| REFS
-    L2 -->|动作/切点失败<br/>一次只改一个变量| VPROMPT
-  end
-
-  subgraph D["D · 确定性装配与交付"]
-    ASSEMBLE["⑭ FFmpeg / assemble.py<br/>normalize · trim/atrim · PTS reset · concat"]
-    L3{"⑮ L3 母版 QA<br/>完整解码 · 精确时长 · 七个剪辑点<br/>10/17/27秒音画接缝 · 故事回收"}
-    MASTER["最终母版<br/>视频 + prompts + reference manifest<br/>job ledger + L1/L2/L3 QA"]
-
-    L2 -->|通过| ASSEMBLE --> L3
-    L3 -->|仅装配失败：不付费重生| ASSEMBLE
-    L3 -->|通过| MASTER
-  end
-
-  CREATIVE["设计规范参考（非默认运行依赖）<br/>drama-skills：short-drama-assets / image-prompts<br/>storyboard / video-prompts / review<br/>LuxReal：条件化动作与反应写法"]
-  DONORS["局部代码参考（不原样执行）<br/>product-ugc-pipeline · viral-storyboard-omni<br/>viral-replica-pipeline · Agent Company"]
-  CREATIVE -.-> STORY
-  CREATIVE -.-> REFS
-  CREATIVE -.-> VPROMPT
-  DONORS -.-> PREFLIGHT
-  DONORS -.-> LEDGER
-  DONORS -.-> ASSEMBLE
-
-  classDef evidence fill:#E8F1FF,stroke:#2F6FEB,color:#102A56;
-  classDef truth fill:#FFF4CC,stroke:#B58105,color:#513B00;
-  classDef model fill:#FFE5E5,stroke:#C93C3C,color:#5C1616;
-  classDef gate fill:#F3E8FF,stroke:#7C3AED,color:#3B1764;
-  classDef tool fill:#E6F6EA,stroke:#27864A,color:#123F24;
-  classDef output fill:#DFF7F4,stroke:#0F766E,color:#134E4A;
-  classDef reference fill:#F5F5F5,stroke:#737373,color:#333,stroke-dasharray:5 5;
-  class SRC,INIT,WATCH,EVID evidence;
-  class STORY,SHOTS,TOPO,REFS,VPROMPT truth;
-  class IMG2,OMNI model;
-  class L1,LOCK,L2,L3 gate;
-  class PREFLIGHT,LEDGER,ASSEMBLE tool;
-  class MASTER output;
-  class CREATIVE,DONORS reference;
-```
-
-实线节点属于 ChronoForge 的实际运行链；灰色虚线节点只表示设计规范或局部代码来源，不会作为第二套总控运行。红色节点会产生模型费用，紫色菱形是验收与回退点。
-
-即使模型每次只能输出固定 10 秒，编辑时间线仍然是唯一真值。一个 33.1 秒源视频可以提交四个 10 秒任务，实际保留 `10 + 7 + 10 + 6.1` 秒，再按原始故事时长拼回去。
-
-## 快速开始
-
-### 1. 安装 Skill
-
-需要支持 `SKILL.md` 的 Agent 宿主（例如 Codex）、Python 3.10+、`ffmpeg` 和 `ffprobe`。
+需要 Git、Python 3.10+、FFmpeg 和 ffprobe。以下命令适用于 macOS 和 Linux，已有同名目录时请先检查本地版本。
 
 ```bash
-git clone https://github.com/peipeijiang/chronoforge.git \
-  ~/.agents/skills/chronoforge
+git clone https://github.com/peipeijiang/chronoforge.git ~/.agents/skills/chronoforge
+cd ~/.agents/skills/chronoforge
+python3 -m pip install requests
 ```
 
-在 Agent 中提供源视频并调用：
+在新会话中调用 `$chronoforge`。附上参考视频和目标商品实拍，按需添加人物照、场景图、音色或文案。首次缺少人物素材时，Codex 会询问是否上传，并给出人物设计方案。说「全自动复刻」即可让它直接按原片与目标市场准备人物。
 
-```text
-$chronoforge 分析并复刻 /path/to/source.mp4，视频模型每段固定 10 秒
-```
+## 离线试跑
 
-### 2. 初始化非付费 Run
-
-在 Skill 目录执行：
+在仓库根目录运行以下命令。FFmpeg 生成一段 48 秒的纯色占位视频，脚本读取对应的分段提示词，检查时长和覆盖范围。全程无需密钥。
 
 ```bash
-python3 scripts/init_run.py /path/to/source.mp4 \
-  --out /path/to/run \
-  --provider-clip-seconds 10 \
-  --aspect-ratio 9:16
+ffmpeg -v error -n -f lavfi -i color=s=360x640:r=5:d=48 -c:v libx264 examples/reference.mp4
+python3 remake.py examples/48s.json
 ```
 
-这一步只探测并哈希源视频、创建目录和初始化追加式账本，不会调用任何付费模型。
+预期输出为 `48s.json MiniMax-H3 [7.5, 8.5, 8, 8, 7, 9]`。生成占位视频后，重复检查只需运行第二行。
 
-### 3. 编译并验证故事真值
+## 从参考片到成片
 
-参考 [`assets/story-truth.example.json`](assets/story-truth.example.json) 和 [`assets/timeline.example.json`](assets/timeline.example.json) 填写实际清单，然后验证：
+- **拆镜**　Codex 识别人物、场景变化和纯商品镜头。每段 4–15 秒，优先 4–10 秒。短特写并入相邻段，保留段内切点。
+- **换品**　用同款实拍拼多视图。缺背面图就调整机位。需要补人物或场景时调用 UpDrama Image 2.6。
+- **生成**　每段使用原片静音切片、对应图片和可选音色。独立段并发生成，默认秘塔 MiniMax-H3。
+- **配乐与后期**　按需分离人声、分析伴奏，用 Suno V6 生成纯音乐。FFmpeg 剪辑混音，有字幕或贴纸时启用 Remotion。
+
+Codex 按 [SKILL.md](SKILL.md) 分析原片并编写 JSON。Python 入口执行已有时间线。每条片使用独立的 JSON 文件名，与原视频分开，输出同名 MP4。保留项目目录里的 `.chronoforge/` 缓存和 `assets/`，便于复用片段和素材。
+
+### 生成配置
+
+在运行 Codex 的环境中设置相应密钥。付费执行会将生成所需的参考素材发给对应服务。
+
+- **`METASO_API_KEY`**　秘塔视频生成，默认 `MiniMax-H3`，可指定 `happywan`、`seedance-2.0`、`seedance-2.0-mini`、`seedance-2.0-fast` 或 `seedance-2.5`。
+- **`UPDRAMA_API_KEY` 或 `LK888_API_KEY`**　需要 `tt-image-2.6` 补图或 `suno-v6` 配乐时使用。
+
+<details>
+<summary>可选的音频与字幕依赖</summary>
+
+- 人声分离和转写使用 Demucs、whisper.cpp 及本地 Whisper 模型。伴奏分析复用 ReelCue 的 `cue.py profile`。按本机安装位置调整 [音频命令](SKILL.md) 中的 Python、权重和工具路径。
+- 字幕与贴纸需要 Node.js、React 和 Remotion。当前 [后期脚本](media.py) 从 `~/.local/share/chronoforge-remotion/node_modules` 查找 CLI 和 Chrome Headless Shell。可运行以下命令准备本地依赖。
 
 ```bash
-python3 scripts/validate_story.py /path/to/run/analysis/story-truth.json
-python3 scripts/validate_timeline.py /path/to/run/manifests/timeline.json
+mkdir -p ~/.local/share/chronoforge-remotion
+cd ~/.local/share/chronoforge-remotion
+npm install remotion@4.0.369 @remotion/cli@4.0.369 react@19.1.0 react-dom@19.1.0
+npx remotion browser ensure
 ```
 
-参考图通过 L1 QA 后必须停下来等待人工确认。参考包没有锁定前，不得提交付费视频任务。
+</details>
 
-### 4. 验证并提交模型任务
+## 单独修一段
 
-当前适配器只允许 UpDrama 的 `gpt-image-2` 与 `omni_flash-10s`。API Key 只能导出到当前 Shell，禁止写入请求或清单。
+> 第 16–24 秒，手指挡住了杯盖。把手移到杯身下半部，只重做第 3 段。
+
+只改对应段的 `prompt`。如果沿用原提示词重新抽样，把这一段的 `revision` 加 1。其他请求内容和缓存保持一致时，脚本会复用已经下载的结果。只改 `overlays` 就能重新渲染字幕。
+
+已有自己的提示词文件时，可在仓库根目录直接执行。**加上 `--run` 会提交付费任务**，支持多个文件一起运行。
 
 ```bash
-export UPDRAMA_API_KEY="<your-key>"
-
-python3 scripts/updrama_runtime.py preflight
-python3 scripts/updrama_runtime.py validate assets/omni-request.example.json
+python3 remake.py --run project/clip-01.json project/clip-02.json
 ```
 
-提交任务会产生费用，因此命令要求显式确认：
-
-```bash
-python3 scripts/updrama_runtime.py submit /path/to/run/requests/video/C01.json \
-  --run-dir /path/to/run \
-  --job-id C01-v1 \
-  --confirm-paid I_UNDERSTAND_THIS_IS_PAID
-
-python3 scripts/updrama_runtime.py status <task-id> \
-  --run-dir /path/to/run
-```
-
-适配器会在 POST 前写入提交意图，在类 Unix 系统上串行创建任务，并记录结果不明的提交，同时拒绝在同一次调用中自动重试。但这不是服务端幂等保证：出现 `unknown_submission` 后，必须先对账，再决定是否人工重提。
-
-### 5. 拼接已验收的容器
-
-若路径写成 `media/containers/...`，请把 assembly 清单放在 Run 根目录，因为相对路径以清单位置为基准。
-
-```bash
-cp assets/assembly.example.json /path/to/run/assembly.json
-# 先根据实际容器与保留时长修改清单。
-python3 scripts/assemble.py /path/to/run/assembly.json
-```
-
-拼接器会统一画面尺寸、帧率、像素格式与音频，再裁剪和串联，并输出编码后的 probe 数据，用于核验时长和音视频流。
-
-## 复刻验收契约
-
-| 层级 | 验收内容 | 拒绝或返工条件 |
-|---|---|---|
-| L1 · 参考图 | 身份、环境、道具状态、角色隔离 | 状态错误、参考污染、故事关键道具缺失 |
-| L2 · 原始容器 | 必要节拍与顺序、裁剪点前完成动作、连续性 | 技术合格，但因果倒置或关键动作缺失 |
-| L3 · 母版 | 编辑顺序、接缝、音画连续、伏笔回收 | 仅修复拼接问题，绝不因此触发付费重生成 |
-
-返工应定位到最早责任层，每次受控重试只改一个变量。技术通过，不代表故事通过。
-
-## 固定时长模型的长视频编排示例
-
-假设源视频时长为 33.111723 秒，分析后得到 8 个连续编辑镜头，而视频模型每次固定输出 10 秒。ChronoForge 不会改写这 8 个镜头的原始时间，而是根据语义相邻关系将它们编译为 4 个执行容器：
-
-| 容器 | 编辑镜头 | 源时间范围 | 模型生成 | 母版保留 | 多余尾部处理 |
-|---|---|---:|---:|---:|---|
-| C01 | S01–S02 | 0–10 秒 | 10 秒 | 10 秒 | 无 |
-| C02 | S03–S04 | 10–17 秒 | 10 秒 | 7 秒 | 7–10 秒为稳定 hold，随后裁掉 |
-| C03 | S05–S06 | 17–27 秒 | 10 秒 | 10 秒 | 无 |
-| C04 | S07–S08 | 27–33.111723 秒 | 10 秒 | 6.111723 秒 | 6.111723–10 秒为稳定 hold，随后裁掉 |
-
-最终母版时长为 `10 + 7 + 10 + 6.111723 = 33.111723` 秒。模型容器只改变执行拓扑，不改变编辑镜头真值；某个容器生成失败时只重做该容器，纯裁剪或拼接错误只返回 FFmpeg，不触发付费重生成。
-
-## 内置工具
-
-| 脚本 | 用途 | 是否付费 |
-|---|---|---:|
-| `init_run.py` | 探测/哈希源视频并初始化 Run | 否 |
-| `validate_story.py` | 拒绝缺少因果或回收关系的故事清单 | 否 |
-| `validate_timeline.py` | 检查编辑镜头与模型容器覆盖 | 否 |
-| `updrama_runtime.py` | 预检、验证、提交与查询任务 | 仅提交 |
-| `assemble.py` | 标准化、裁剪、拼接并探测母版 | 否 |
-
-完整契约位于 [`references/story-compiler.md`](references/story-compiler.md)、[`references/provider-runtime.md`](references/provider-runtime.md) 与 [`references/qa-contract.md`](references/qa-contract.md)。
-
-## 已知限制
-
-- ChronoForge 是 Agent 引导的生产协议，不是一条命令自动克隆视频。
-- 源视频语义分析会调用已安装的 `watch` 等分析 Skill，本仓库不内置该能力。
-- 当前模型适配器仅针对 UpDrama，运行时契约可能变化；付费前必须执行 `preflight`。
-- `status` 会记录结果 URL，但不会自动下载并哈希媒体。
-- 拼接器要求每个输入都有视频和音频，采用中心缩放裁切，并输出 H.264/AAC。
-- 付费任务文件锁使用 `fcntl`，因此当前适配器面向 macOS 与 Linux。
-- 初始化当前只支持 `9:16` 和 `16:9`。
-
-## 许可证
-
-目前尚未选择许可证。源码可以公开查看，但在添加许可证之前，复用需要获得仓库所有者许可。
+明确失败的任务最多在原模型上重试一次。提交结果不明时先核对服务商任务记录。模型规格与计费见[秘塔接口文档](https://metaso.cn/minimax-h3/api-docs/llms.txt)。

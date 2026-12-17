@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 306" role="img" aria-labelledby="title desc">
+  <title id="title">ChronoForge • 48 s</title>
+  <desc id="desc">Six segments. Revise only the third from 16 to 24 seconds and reuse the other five.</desc>
+  <rect width="1200" height="306" fill="#101721" rx="20"/>
+  <g font-family="ui-monospace, Menlo, monospace" fill="#eaf2f7">
+    <text x="60" y="60" font-size="34" font-weight="bold">00:00 → 00:48</text>
+    <text x="1140" y="60" font-size="32" text-anchor="end" fill="#ffac73">↻ 03 · 16–24s</text>
+    <path stroke="#718596" stroke-width="2" d="M60 108v-18 M82.5 108v-8 M105 108v-8 M127.5 108v-8 M150 108v-18 M172.5 108v-8 M195 108v-8 M217.5 108v-8 M240 108v-18 M262.5 108v-8 M285 108v-8 M307.5 108v-8 M330 108v-18 M352.5 108v-8 M375 108v-8 M397.5 108v-8 M420 108v-18 M442.5 108v-8 M465 108v-8 M487.5 108v-8 M510 108v-18 M532.5 108v-8 M555 108v-8 M577.5 108v-8 M600 108v-18 M622.5 108v-8 M645 108v-8 M667.5 108v-8 M690 108v-18 M712.5 108v-8 M735 108v-8 M757.5 108v-8 M780 108v-18 M802.5 108v-8 M825 108v-8 M847.5 108v-8 M870 108v-18 M892.5 108v-8 M915 108v-8 M937.5 108v-8 M960 108v-18 M982.5 108v-8 M1005 108v-8 M1027.5 108v-8 M1050 108v-18 M1072.5 108v-8 M1095 108v-8 M1117.5 108v-8 M1140 108v-18"/>
+    <g transform="translate(63 124)" fill="#90dbd1">
+      <rect width="162.75" height="86" rx="8"/>
+      <text x="81.375" y="56" text-anchor="middle" font-weight="bold" font-size="38" fill="#101721">01</text>
+    </g>
+    <g transform="translate(231.75 124)" fill="#90dbd1">
+      <rect width="185.25" height="86" rx="8"/>
+      <text x="92.625" y="56" text-anchor="middle" font-weight="bold" font-size="38" fill="#101721">02</text>
+    </g>
+    <g transform="translate(423 124)" fill="#ffac73">
+      <rect width="174" height="86" rx="8"/>
+      <text x="87" y="56" text-anchor="middle" font-weight="bold" font-size="38" fill="#101721">03</text>
+    </g>
+    <g transform="translate(603 124)" fill="#90dbd1">
+      <rect width="174" height="86" rx="8"/>
+      <text x="87" y="56" text-anchor="middle" font-weight="bold" font-size="38" fill="#101721">04</text>
+    </g>
+    <g transform="translate(783 124)" fill="#90dbd1">
+      <rect width="151.5" height="86" rx="8"/>
+      <text x="75.75" y="56" text-anchor="middle" font-weight="bold" font-size="38" fill="#101721">05</text>
+    </g>
+    <g transform="translate(940.5 124)" fill="#90dbd1">
+      <rect width="196.5" height="86" rx="8"/>
+      <text x="98.25" y="56" text-anchor="middle" font-weight="bold" font-size="38" fill="#101721">06</text>
+    </g>
+    <path stroke="#90dbd1" stroke-width="4" stroke-linecap="round" d="M63 248v8 M69 246v12 M75 243v18 M81 236v32 M87 243v18 M93 236v32 M99 232v40 M105 245v14 M111 236v32 M117 237v30 M123 248v8 M129 244v16 M135 248v8 M141 247v10 M147 240v24 M153 240v24 M159 243v18 M165 232v40 M171 238v28 M177 240v24 M183 233v38 M189 242v20 M195 243v18 M201 243v18 M207 248v8 M213 245v14 M219 241v22 M225 246v12 M231 236v32 M237 234v36 M243 248v8 M249 233v38 M255 236v32 M261 246v12 M267 239v26 M273 244v16 M279 248v8 M285 245v14 M291 244v16 M297 243v18 M303 234v36 M309 241v22 M315 238v28 M321 232v40 M327 244v16 M333 239v26 M339 239v26 M345 247v10 M351 247v10 M357 245v14 M363 248v8 M369 238v28 M375 237v30 M381 245v14 M387 232v40 M393 236v32 M399 243v18 M405 235v34 M411 242v20 M417 245v14 M423 246v12 M429 247v10 M435 244v16 M441 238v28 M447 244v16 M453 237v30 M459 232v40 M465 246v12 M471 235v34 M477 236v32 M483 248v8 M489 242v20 M495 246v12 M501 248v8 M507 242v20 M513 241v22 M519 243v18 M525 232v40 M531 239v26 M537 240v24 M543 232v40 M549 242v20 M555 241v22 M561 241v22 M567 247v10 M573 247v10 M579 242v20 M585 247v10 M591 237v30 M597 234v36 M603 247v10 M609 233v38 M615 236v32 M621 245v14 M627 238v28 M633 243v18 M639 247v10 M645 247v10 M651 245v14 M657 243v18 M663 235v34 M669 242v20 M675 238v28 M681 231v42 M687 244v16 M693 238v28 M699 238v28 M705 247v10 M711 245v14 M717 247v10 M723 248v8 M729 239v26 M735 238v28 M741 245v14 M747 232v40 M753 237v30 M759 242v20 M765 234v36 M771 242v20 M777 244v16 M783 244v16 M789 248v8 M795 245v14 M801 239v26 M807 245v14 M813 237v30 M819 233v38 M825 246v12 M831 234v36 M837 236v32 M843 247v10 M849 241v22 M855 245v14 M861 248v8 M867 243v18 M873 242v20 M879 244v16 M885 233v38 M891 239v26 M897 239v26 M903 232v40 M909 242v20 M915 240v24 M921 240v24 M927 247v10 M933 248v8 M939 244v16 M945 247v10 M951 238v28 M957 235v34 M963 247v10 M969 232v40 M975 235v34 M981 245v14 M987 236v32 M993 242v20 M999 246v12 M1005 248v8 M1011 246v12 M1017 244v16 M1023 236v32 M1029 242v20 M1035 238v28 M1041 231v42 M1047 244v16 M1053 237v30 M1059 236v32 M1065 247v10 M1071 244v16 M1077 247v10 M1083 248v8 M1089 241v22 M1095 239v26 M1101 245v14 M1107 232v40 M1113 237v30 M1119 242v20 M1125 233v38 M1131 241v22 M1137 243v18"/>
+    <path d="M420 104V280 M409 88h22l-11 16Z" stroke="#ffac73" stroke-width="3" fill="#ffac73"/>
+  </g>
+</svg>

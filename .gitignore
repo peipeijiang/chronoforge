@@ -9,3 +9,6 @@ __pycache__/
 runs/
 outputs/
 media/
+.chronoforge/
+examples/reference.mp4
+node_modules/
