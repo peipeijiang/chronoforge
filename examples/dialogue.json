@@ -1,0 +1,27 @@
+{
+  "source": "original.mp4",
+  "source_has_music": true,
+  "source_has_subtitles": true,
+  "ratio": "9:16",
+  "style": "墨西哥公寓窗边，西语，自然手机实拍。",
+  "refs": {"商品唯一外观": "cup.jpg", "环境": "room"},
+  "images": {"room": {"inputs": ["window.jpg"], "prompt": "保留窗边桌面光向和机位，清空桌面和倒影，单幅无人实拍。"}},
+  "speech": {
+    "mode": "dialogue", "language": "zh", "target_language": "es", "market": "MX",
+    "roles": {"host": {"description": "亲切低声，提问后轻停顿"}},
+    "lines": [
+      {"id": "L1", "role": "host", "mode": "onscreen", "start": 0.5, "end": 2.4, "original": "看到这个了吗？", "target": "¿Ya viste esto?", "evidence": "引导注意，不作功效宣称"},
+      {"id": "L2", "role": "host", "mode": "offscreen", "start": 6.5, "end": 8.8, "original": "看看杯盖。", "target": "Mira la tapa.", "evidence": "cup.jpg 可见杯盖"}
+    ]
+  },
+  "shots": [
+    {"end": 6, "reason": "人物转商品", "prompt": "固定中景，右手举杯，挑眉看镜头，末尾视线落到杯盖。"},
+    {"end": 12, "reason": "杯盖特写与手部动作连续", "actions": [{"at": 1.2, "type": "cut"}], "prompt": "俯拍杯盖纹理，1.2 秒硬切到侧面近景，手指轻点杯盖，保留轻敲声。"}
+  ],
+  "music": "Instrumental acoustic guitar, restrained 96 BPM groove, soft ending; leave space for speech.",
+  "music_volume": 0.18,
+  "overlays": [
+    {"line_id": "L1", "style": {"top": "18%", "color": "#ffda32"}},
+    {"line_id": "L2", "style": {"top": "18%", "color": "#ffda32"}}
+  ]
+}
