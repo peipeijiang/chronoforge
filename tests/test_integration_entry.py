@@ -14,8 +14,8 @@ import threading
 import unittest
 from unittest.mock import patch
 
-import cf_speech
-import remake
+import scripts.speech.transcribe as cf_speech
+from scripts import remake
 
 
 POLICY = {
@@ -309,7 +309,7 @@ class Entry(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_dialogue_example_and_draft_are_local(self):
-        sample = Path(remake.__file__).parent / 'examples' / 'dialogue.json'
+        sample = Path(__file__).parent.parent / 'examples' / 'dialogue.json'
         raw = remake.read(sample)
         self.video('ref12.mp4', 'gray', 12, 'sine=d=12')
         raw['source'] = 'ref12.mp4'

@@ -13,8 +13,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from cf_gate import GateError, preflight
-from cf_gate_runtime import _reserve, _transaction, load_ledger
+from scripts.gate.preflight import GateError, preflight
+from scripts.gate.runtime import _reserve, _transaction, load_ledger
 
 POLICY = dict(prices={'MiniMax-H3': dict(currency='CNY', unit='second', unit_price='0.25'),
                       'tt-image-2.6': dict(currency='USD', unit_price='0.40'),
@@ -488,7 +488,7 @@ class GateTests(unittest.TestCase):
     def test_abandoned_reservation_before_pending_is_reconcilable(self):
         b = self.review()
         gate = self.authorize(b)
-        with patch('cf_gate_runtime._record', side_effect=KeyboardInterrupt):
+        with patch('scripts.gate.runtime._record', side_effect=KeyboardInterrupt):
             with self.assertRaises(KeyboardInterrupt):
                 gate.generate(b.films[0], 'video', 0)
         # Simulate hard process death before the exception handler for the other job.
@@ -527,8 +527,8 @@ class GateTests(unittest.TestCase):
 
     def _published(self):
         # Use the real production and editing code to create all ownership evidence.
-        import remake
-        import cf_edit
+        from scripts import remake
+        import scripts.edit.assembly as cf_edit
         from contextlib import closing
         original = fixture(self.root, 'source.mp4', '-f', 'lavfi', '-i', 'color=blue:s=180x320:d=4:r=10',
                            '-c:v', 'libx264', '-pix_fmt', 'yuv420p')
@@ -538,7 +538,7 @@ class GateTests(unittest.TestCase):
         self.plan = dict(source=original.name, speech=dict(mode='none'), source_has_music=False,
                          source_has_subtitles=False, shots=[dict(end=4, prompt='cup on table')])
         path = self.save()
-        with patch('cf_speech.asr_ready', return_value=True), patch('cf_speech._recognize',
+        with patch('scripts.speech.transcribe.asr_ready', return_value=True), patch('scripts.speech.transcribe._recognize',
                 return_value={'language': 'en', 'segments': []}), closing(remake.preflight([path], POLICY)) as b:
             result = remake.execute(b, b.approval, transport=self.fake)
             self.assertEqual(result['films'][str(path)]['status'], 'pass', result)
@@ -553,7 +553,7 @@ class GateTests(unittest.TestCase):
         return path, manifest, output
 
     def test_missing_manifest_replaced_by_valid_external_mp4_blocks_all_stages(self):
-        import remake
+        from scripts import remake
         from contextlib import closing
         path, manifest, output = self._published()
         with closing(remake.preflight([path], POLICY)) as approved:

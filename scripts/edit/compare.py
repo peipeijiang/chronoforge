@@ -1,6 +1,6 @@
 """Evidence, not an automatic judgement about appearance or speaker identity."""
-from cf_edit_media import cut_pair, probe
-from cf_gate_media import file_hash, require
+from scripts.edit.media import cut_pair, probe
+from scripts.gate.media import file_hash, require
 
 
 def comparison(path, manifest, video, work, speech=None):

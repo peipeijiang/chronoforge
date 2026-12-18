@@ -6,7 +6,7 @@ supply their timings, modes and anonymous role IDs. No sample is inherited.
 """
 import copy
 import math
-from cf_gate_media import RATIOS, require
+from scripts.gate.media import RATIOS, require
 
 
 def number(value, label):

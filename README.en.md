@@ -54,7 +54,7 @@ A shot can last 1.2 seconds while one generation job contains adjacent shots. `e
 ```mermaid
 flowchart TD
   A[Reference video + product photos] --> B[B · Speech and cast<br/>Optional Whisper / local evidence]
-  B --> C[A · Batch preflight<br/>remake.py + policy.json]
+  B --> C[A · Batch preflight<br/>scripts/remake.py + policy.json]
   C --> D{User confirms full fingerprint}
   D -->|No| C
   D -->|Yes| E[D · Paid execution<br/>Gate + MiniMax-H3 / configured model]
@@ -68,7 +68,7 @@ flowchart TD
 
 | Stage | Actual entry point | Output | Pass condition |
 | --- | --- | --- | --- |
-| A Preflight | `remake.py --policy` | New preflight JSON | Errors, rates, budget, references and scope are explicit |
+| A Preflight | `scripts/remake.py --policy` | New preflight JSON | Errors, rates, budget, references and scope are explicit |
 | B Speech | `--transcribe`, `--sample` | Speech draft and sample | Role, language and audio evidence are confirmed by listening |
 | C Review | `--review` | Segment/final QC record | Actual listening yields `pass`; `fail`/`unknown` blocks |
 | D Execution | `--run --approve` | Video, image or music jobs | User confirms the reviewed fingerprint; credentials and policy are checked |
@@ -88,18 +88,20 @@ The following commands create a 48-second solid-color fixture in the skill root.
 D=$(mktemp -d)
 cp examples/48s.json "$D/film.json"
 ffmpeg -v error -n -f lavfi -i color=s=360x640:r=30:d=48 -c:v libx264 "$D/reference.mp4"
-python3 remake.py "$D/film.json" --report "$D/review.json"
+python3 -B scripts/remake.py "$D/film.json" --report "$D/review.json"
 python3 -B -m unittest discover -s tests -p 'test_integration*'
 ```
 
 Exit code 0 means that the plan finished preflight, not that execution is authorized. Inspect `errors`, `blockers`, `warnings`, `requests`, `totals` and `scope`; the sample policy prices are invented and are not quotes.
+
+Install the complete skill directory, not just the entry script. Replace `python3 remake.py ...` with `python3 -B scripts/remake.py ...`. From another working directory, use `python3 -B "$CF/scripts/remake.py" --help`, where `CF` is the absolute path to the skill root. Import from `scripts.gate`, `scripts.speech`, `scripts.edit` or `scripts.legacy` instead of the old `cf_*` modules.
 
 ### Paid execution (requires separate confirmation)
 
 Only after the user confirms the full scope in the preflight report and supplies its fingerprint as `APPROVED` should you run:
 
 ```bash
-python3 remake.py --run --approve "$APPROVED" --policy policy.json --workers 4 film1.json film2.json
+python3 -B scripts/remake.py --run --approve "$APPROVED" --policy policy.json --workers 4 film1.json film2.json
 ```
 
 Before execution, verify current account rates, billing units, service limits, concurrency and destinations. Use `METASO_API_KEY` only in an authorized provider environment; image or music jobs may also need `UPDRAMA_API_KEY` or `LK888_API_KEY`. Never commit credentials, billing records or reports.
@@ -108,16 +110,16 @@ Before execution, verify current account rates, billing units, service limits, c
 
 ```bash
 # Inspect source-language speech and word timestamps; OCR evidence is optional
-python3 remake.py --transcribe original.mp4 --language zh --subtitles ocr.json --out speech.json
+python3 -B scripts/remake.py --transcribe original.mp4 --language zh --subtitles ocr.json --out speech.json
 
 # Export a 2–15 second single-speaker sample
-python3 remake.py --sample isolated.wav --start 1 --end 6 --out host.wav
+python3 -B scripts/remake.py --sample isolated.wav --start 1 --end 6 --out host.wav
 
 # Recheck only changed requests
-python3 remake.py --policy policy.json --previous batch.json --report revised.json film1.json film2.json
+python3 -B scripts/remake.py --policy policy.json --previous batch.json --report revised.json film1.json film2.json
 
 # Record a real listening verdict; never sign off by assumption
-python3 remake.py --review 1 --decision "$VERDICT" --reviewer "$REVIEWER" --notes "$NOTES" film1.json
+python3 -B scripts/remake.py --review 1 --decision "$VERDICT" --reviewer "$REVIEWER" --notes "$NOTES" film1.json
 ```
 
 ## Local retakes and recovery
@@ -129,10 +131,10 @@ python3 remake.py --review 1 --decision "$VERDICT" --reviewer "$REVIEWER" --note
 - For old projects: use `--import-jobs` for a read-only v4 inventory; use `--adopt-cache` only when the complete modern cache is present. The migration target must be a new directory outside the old project; keep the old store unchanged.
 
 ```bash
-python3 remake.py --recut film1.json
-python3 remake.py --compare film1.json
-python3 remake.py --template film1.json --out structure.json
-python3 remake.py --apply structure.json bindings.json --out next.json
+python3 -B scripts/remake.py --recut film1.json
+python3 -B scripts/remake.py --compare film1.json
+python3 -B scripts/remake.py --template film1.json --out structure.json
+python3 -B scripts/remake.py --apply structure.json bindings.json --out next.json
 ```
 
 ## Models, boundaries and full reference

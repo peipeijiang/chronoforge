@@ -20,8 +20,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install requests
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python -m py_compile remake.py media.py
+      - run: python -m py_compile scripts/remake.py scripts/media.py
       - name: Check the six-segment example without provider calls
         run: |
           ffmpeg -v error -f lavfi -i color=s=360x640:r=30:d=48 -c:v libx264 examples/reference.mp4
-          python remake.py examples/48s.json
+          python scripts/remake.py examples/48s.json

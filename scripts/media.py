@@ -53,7 +53,7 @@ def finish(output, clips, music, overlays):
         if overlays:
             modules = Path.home() / ".local/share/chronoforge-remotion/node_modules"
             (work / "node_modules").symlink_to(modules)
-            shutil.copy(Path(__file__).with_name("overlay.jsx"), work)
+            shutil.copy(Path(__file__).resolve().parent.parent / "overlay.jsx", work)
             config = dict(width=width, height=height, frames=round(duration(cut)*30), overlays=overlays)
             (work / "config.json").write_text(json.dumps(config))
             cut = work / "render.mp4"

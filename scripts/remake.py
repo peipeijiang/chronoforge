@@ -10,6 +10,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+# Direct execution needs the skill root, not scripts/ as a top-level module path.
+if not __package__:
+    script_dir = Path(__file__).resolve().parent
+    if sys.path and Path(sys.path[0]).resolve() == script_dir:
+        sys.path.pop(0)
+    sys.path.insert(0, str(script_dir.parent))
+
 H3 = "MiniMax-H3"
 CLEAN_FRAME = (
     "【全段画面要求】生成全屏实拍画面。视频1仅参考动作、表情、构图、运镜、切点和节奏。"
@@ -75,7 +82,7 @@ class ReviewBlocked(ValueError):
 
 def check(path, label, media, report, context):
     """Persist diagnostics before halting. Reuse only a matching signed review."""
-    import cf_speech as speech
+    import scripts.speech.transcribe as speech
     folder = review_dir(path)
     dest = folder / (label + '.json')
     identity = digest(['qc/2', speech.evidence_digest(report), context])
@@ -113,7 +120,7 @@ def check(path, label, media, report, context):
 
 
 def manual(path, label, reviewer, notes, *, passed):
-    import cf_speech as speech
+    import scripts.speech.transcribe as speech
     if label != 'final':
         if not label.isdecimal() or int(label) < 1:
             raise ValueError('--review requires a 1-based segment number or final')
@@ -128,7 +135,7 @@ def manual(path, label, reviewer, notes, *, passed):
 
 
 def segment(path, plan, i, media):
-    import cf_speech as speech
+    import scripts.speech.transcribe as speech
     shot = plan['shots'][i]
     report = speech.verify_segment(path, plan, i, media)
     return check(path, str(i+1), media, report,
@@ -137,8 +144,8 @@ def segment(path, plan, i, media):
 
 
 def publish(path, plan, clips, music, reports, *, recut=False):
-    import cf_speech as speech
-    import cf_edit as edit
+    import scripts.speech.transcribe as speech
+    import scripts.edit.assembly as edit
 
     def verify(staged, actual_overlays):
         scored = bool(plan.get('music_file') or plan.get('music'))
@@ -157,12 +164,12 @@ def publish(path, plan, clips, music, reports, *, recut=False):
 
 
 def recut(path):
-    import cf_edit as edit
+    import scripts.edit.assembly as edit
     with project_lock(path):
         plan = read(path)
         validate_captions(plan)
         if 'legacy_v4' in plan and not edit.manifest_path(path).exists():
-            from cf_legacy import imported_clips
+            from scripts.legacy.migration import imported_clips
             files = imported_clips(path, plan)
             prepared = prepare(path, plan)
             if not prepared['speech']['ready']:
@@ -185,7 +192,7 @@ def recut(path):
         # of room sound from the first shot or from the old pass decision.
         items = [r.get('prepared_speech') or {} for r in old]
         if any(not item or (not item.get('lines') and not item.get('source_audio')) for item in items):
-            from cf_gate_media import file_hash
+            from scripts.gate.media import file_hash
             source = path.parent / plan['source']
             manifest = edit.manifest_path(path)
             if not manifest.is_file():
@@ -212,8 +219,8 @@ def validate_captions(plan):
 
 
 def prepare(path, plan):
-    import cf_speech as speech
-    import cf_edit as edit
+    import scripts.speech.transcribe as speech
+    import scripts.edit.assembly as edit
     validate_captions(plan)
     edit.validate(path, plan)
     if any(not isinstance(s.get('prompt'), str) or not s['prompt'].strip() for s in plan['shots']):
@@ -223,7 +230,7 @@ def prepare(path, plan):
 
 def adopt_cache(legacy, path):
     """Recheck exact legacy hits under new speech annotations. No Gate is authorized."""
-    import cf_gate
+    import scripts.gate.preflight as cf_gate
     if legacy == path or legacy.parent != path.parent:
         raise ValueError('Use two distinct plans in the same project directory')
     old, new = read(legacy), read(path)
@@ -258,8 +265,8 @@ def adopt_cache(legacy, path):
 
 
 def preflight(paths, policy=None, previous=None):
-    import cf_gate
-    from cf_legacy import offline_only
+    import scripts.gate.preflight as cf_gate
+    from scripts.legacy.migration import offline_only
 
     def production_plan(path, raw):
         if offline_only(path, raw):
@@ -272,7 +279,7 @@ def preflight(paths, policy=None, previous=None):
 
 def overview(batch, previous=None):
     """Present the actual script and changes without modifying the sealed Gate report."""
-    import cf_speech as speech
+    import scripts.speech.transcribe as speech
     report = dict(batch.report, blockers=list(batch.report['blockers']), timelines=[])
     for film in batch.films:
         plan = film.plan
@@ -407,7 +414,7 @@ def parser():
 
 def local(args, paths):
     if args.import_jobs:
-        from cf_legacy import import_jobs
+        from scripts.legacy.migration import import_jobs
         if len(paths) != 1 or not args.source or not args.out:
             raise ValueError('Specify one v4 JSON, --source and --out NEW_DIRECTORY/film.json')
         return import_jobs(paths[0], args.source, args.out)
@@ -419,13 +426,13 @@ def local(args, paths):
         if not args.out or args.out.exists() or args.out.is_symlink():
             raise ValueError('--out must name a new file')
         if args.transcribe or args.sample:
-            import cf_speech as speech
+            import scripts.speech.transcribe as speech
             if args.sample:
                 return {'sample': str(speech.extract_sample(path, args.out, start=args.start, end=args.end))}
             data = speech.transcribe(path, language=args.language,
                                      subtitles=read(args.subtitles) if args.subtitles else [])
         else:
-            import cf_edit as edit
+            import scripts.edit.assembly as edit
             data = edit.make_template(read(path)) if args.template else edit.apply_template(read(args.apply), read(path))
         save(args.out, data)
         return {'file': str(args.out)}
@@ -438,7 +445,7 @@ def local(args, paths):
     if args.recut:
         return {str(p): recut(p) for p in paths}
     if args.compare:
-        import cf_edit as edit
+        import scripts.edit.assembly as edit
         return {str(p): edit.compare(p) for p in paths}
 
 
@@ -472,7 +479,7 @@ def main(argv=None):
             if (len(paths) != 1 or args.run or args.reconcile or args.adopt_cache or args.apply
                     or args.recut or args.compare or args.review or args.template):
                 raise ValueError('Inspect v4 jobs separately or use --import-jobs; never resubmit')
-            from cf_legacy import inspect
+            from scripts.legacy.migration import inspect
             report = inspect(legacy[0])
             if args.report:
                 if args.report.resolve().is_relative_to(legacy[0].parent):

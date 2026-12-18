@@ -11,7 +11,7 @@ if __package__:
     from . import test_integration_entry as entry
 else:
     import test_integration_entry as entry
-import remake
+from scripts import remake
 
 
 def sha(data):

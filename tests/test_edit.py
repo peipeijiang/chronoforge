@@ -10,8 +10,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import cf_edit as edit
-from cf_gate_media import file_hash
+import scripts.edit.assembly as edit
+from scripts.gate.media import file_hash
 
 
 def ff(*args):
@@ -35,7 +35,7 @@ def amplitude(path, hz):
 
 class TemplateTests(unittest.TestCase):
     def test_legacy_48s_and_privacy(self):
-        old = json.loads((Path(edit.__file__).parent/'examples/48s.json').read_text())
+        old = json.loads((Path(__file__).parent.parent/'examples/48s.json').read_text())
         template = edit.make_template(old)
         self.assertEqual(edit.apply_template(template, old), old)
         private = dict(source='client-id.mp4', style='client-id', market='client-id',

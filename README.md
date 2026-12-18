@@ -54,7 +54,7 @@
 ```mermaid
 flowchart TD
   A[参考片 + 商品实拍] --> B[B · 转写与角色绑定<br/>Whisper 可选 / 本地证据]
-  B --> C[A · 批量预审<br/>remake.py + policy.json]
+  B --> C[A · 批量预审<br/>scripts/remake.py + policy.json]
   C --> D{用户确认整批指纹}
   D -->|否| C
   D -->|是| E[D · 付费执行<br/>Gate + MiniMax-H3 / 其他已配置模型]
@@ -68,7 +68,7 @@ flowchart TD
 
 | 阶段 | 实际入口 | 产物 | 放行条件 |
 | --- | --- | --- | --- |
-| A 预审 | `remake.py --policy` | 新的预审 JSON | 错误、价格、预算、参考和范围明确 |
+| A 预审 | `scripts/remake.py --policy` | 新的预审 JSON | 错误、价格、预算、参考和范围明确 |
 | B 原语 | `--transcribe`、`--sample` | 语音草稿与样本 | 复听后补齐角色、语言、音频证据 |
 | C 核验 | `--review` | 分段/全片 QC 记录 | 实际试听为 `pass`；`fail`/`unknown` 阻断 |
 | D 执行 | `--run --approve` | 分段视频、补图或配乐 | 用户确认已审指纹；凭据和策略已核对 |
@@ -88,18 +88,20 @@ macOS/Linux、Python 3.10+、本地 `ffmpeg` / `ffprobe`（H.264、AAC）即可�
 D=$(mktemp -d)
 cp examples/48s.json "$D/film.json"
 ffmpeg -v error -n -f lavfi -i color=s=360x640:r=30:d=48 -c:v libx264 "$D/reference.mp4"
-python3 remake.py "$D/film.json" --report "$D/review.json"
+python3 -B scripts/remake.py "$D/film.json" --report "$D/review.json"
 python3 -B -m unittest discover -s tests -p 'test_integration*'
 ```
 
 预审返回 0 只表示计划完成检查，不表示可以执行。检查 `errors`、`blockers`、`warnings`、`requests`、`totals` 和 `scope`；示例策略的价格是虚构值，不能当报价。
+
+安装时保留完整技能目录，不要只复制入口脚本。将旧命令 `python3 remake.py ...` 改为 `python3 -B scripts/remake.py ...`。在其他目录运行时，将 `CF` 设为技能根目录的绝对路径，使用 `python3 -B "$CF/scripts/remake.py" --help`。模块改从 `scripts.gate`、`scripts.speech`、`scripts.edit` 或 `scripts.legacy` 导入，不再使用 `cf_*` 名称。
 
 ### 付费执行（需额外确认）
 
 只有用户确认预审报告的完整范围，并以报告中的指纹填入 `APPROVED` 后，才运行：
 
 ```bash
-python3 remake.py --run --approve "$APPROVED" --policy policy.json --workers 4 film1.json film2.json
+python3 -B scripts/remake.py --run --approve "$APPROVED" --policy policy.json --workers 4 film1.json film2.json
 ```
 
 执行前核对当前账户价格、计费单位、服务上限、并发和素材去向。`METASO_API_KEY` 仅在已授权供应商执行环境中使用；补图或配乐还可能需要 `UPDRAMA_API_KEY` 或 `LK888_API_KEY`。不要把凭据、账单或报告提交到仓库。
@@ -108,16 +110,16 @@ python3 remake.py --run --approve "$APPROVED" --policy policy.json --workers 4 f
 
 ```bash
 # 查看原片语言和词级时码；可选本地 OCR 证据
-python3 remake.py --transcribe original.mp4 --language zh --subtitles ocr.json --out speech.json
+python3 -B scripts/remake.py --transcribe original.mp4 --language zh --subtitles ocr.json --out speech.json
 
 # 导出 2–15 秒的单人音色样本
-python3 remake.py --sample isolated.wav --start 1 --end 6 --out host.wav
+python3 -B scripts/remake.py --sample isolated.wav --start 1 --end 6 --out host.wav
 
 # 只重审发生变化的请求
-python3 remake.py --policy policy.json --previous batch.json --report revised.json film1.json film2.json
+python3 -B scripts/remake.py --policy policy.json --previous batch.json --report revised.json film1.json film2.json
 
 # 记录实际试听结论；不得代签
-python3 remake.py --review 1 --decision "$VERDICT" --reviewer "$REVIEWER" --notes "$NOTES" film1.json
+python3 -B scripts/remake.py --review 1 --decision "$VERDICT" --reviewer "$REVIEWER" --notes "$NOTES" film1.json
 ```
 
 ## 局部返工与恢复
@@ -129,10 +131,10 @@ python3 remake.py --review 1 --decision "$VERDICT" --reviewer "$REVIEWER" --note
 - 旧项目：v4 使用 `--import-jobs` 做只读清点；已有完整新缓存使用 `--adopt-cache`。迁移目标必须是旧项目外的新目录，旧库保持原样。
 
 ```bash
-python3 remake.py --recut film1.json
-python3 remake.py --compare film1.json
-python3 remake.py --template film1.json --out structure.json
-python3 remake.py --apply structure.json bindings.json --out next.json
+python3 -B scripts/remake.py --recut film1.json
+python3 -B scripts/remake.py --compare film1.json
+python3 -B scripts/remake.py --template film1.json --out structure.json
+python3 -B scripts/remake.py --apply structure.json bindings.json --out next.json
 ```
 
 ## 模型、边界与完整说明

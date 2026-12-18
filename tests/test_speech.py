@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 import wave
 
-import cf_speech as speech
+import scripts.speech.transcribe as speech
 
 
 def spoken(text='Hello world', start=.25, end=1.5, role=None):

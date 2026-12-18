@@ -9,7 +9,7 @@ import re
 import shutil
 import sqlite3
 
-from cf_gate_media import file_hash, inspect_media, require
+from scripts.gate.media import file_hash, inspect_media, require
 
 
 DB = '.tasks.sqlite'

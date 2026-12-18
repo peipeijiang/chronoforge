@@ -21,7 +21,7 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
-from cf_speech_review import (digest, evidence_digest, is_current, manual_review,
+from scripts.speech.review import (digest, evidence_digest, is_current, manual_review,
                               measure_source, relocate, reuse_review, review, review_movie)
 
 __all__ = ['asr_ready', 'transcribe', 'extract_sample', 'prepare', 'verify_segment',

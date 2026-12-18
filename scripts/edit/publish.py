@@ -12,7 +12,7 @@ from pathlib import Path
 import stat
 from tempfile import mkdtemp
 
-from cf_gate_media import require
+from scripts.gate.media import require
 
 
 def _identity(path):

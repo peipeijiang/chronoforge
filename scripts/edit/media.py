@@ -5,7 +5,7 @@ import math
 import re
 import subprocess
 
-from cf_gate_media import LOCAL, require
+from scripts.gate.media import LOCAL, require
 
 
 def _run(args, folder=None, level='error'):

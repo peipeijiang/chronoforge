@@ -2,8 +2,8 @@
 import unittest
 from unittest.mock import patch
 
-import cf_speech
-import remake
+import scripts.speech.transcribe as cf_speech
+from scripts import remake
 if __package__:
     from . import test_integration_entry as fixture
 else:

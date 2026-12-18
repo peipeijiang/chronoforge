@@ -10,9 +10,9 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from cf_gate_media import (AnchorUnavailable, Asset, H3, MODELS, RATIOS, body_for, digest, ff, file_hash,
+from scripts.gate.media import (AnchorUnavailable, Asset, H3, MODELS, RATIOS, body_for, digest, ff, file_hash,
                            inspect_media, require, text)
-from cf_gate_runtime import (Gate, GateError, History, cache_state, credential, fingerprint,
+from scripts.gate.runtime import (Gate, GateError, History, cache_state, credential, fingerprint,
                              load_ledger, reconcile, recover_reservations, scope_for, usage)
 
 
@@ -141,7 +141,7 @@ def _read_plan(path):
 def _output_ok(film):
     out = film.output
     marker = film.cache / out.name
-    from cf_edit import check_output
+    from scripts.edit.assembly import check_output
     try:
         require(not film.cache.is_symlink() and (not film.cache.exists() or film.cache.is_dir()), 'Invalid cache')
         # The editor owns publication evidence. Use its read-only check before

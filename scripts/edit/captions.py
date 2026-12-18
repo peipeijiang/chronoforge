@@ -9,8 +9,8 @@ import re
 import subprocess
 from pathlib import Path
 
-from cf_edit_template import number, span
-from cf_gate_media import require
+from scripts.edit.template import number, span
+from scripts.gate.media import require
 
 
 _STYLE = {'top', 'left', 'width', 'color', 'fontSize', 'fontWeight', 'textAlign', 'fontFamily'}

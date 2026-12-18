@@ -12,12 +12,12 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from cf_edit_captions import align, layout
-from cf_edit_compare import comparison
-from cf_edit_publish import publish, snapshot
-from cf_edit_media import level_db, probe, render
-from cf_edit_template import apply_template, make_template, nodes, number, span
-from cf_gate_media import digest, file_hash, inspect_media, require
+from scripts.edit.captions import align, layout
+from scripts.edit.compare import comparison
+from scripts.edit.publish import publish, snapshot
+from scripts.edit.media import level_db, probe, render
+from scripts.edit.template import apply_template, make_template, nodes, number, span
+from scripts.gate.media import digest, file_hash, inspect_media, require
 
 __all__ = ['make_template', 'apply_template', 'manifest_path', 'report_path', 'validate',
            'locked', 'finish', 'recut', 'compare']

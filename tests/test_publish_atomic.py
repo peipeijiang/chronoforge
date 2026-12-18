@@ -11,10 +11,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import cf_edit
-import cf_edit_publish
-import cf_speech
-import remake
+import scripts.edit.assembly as cf_edit
+import scripts.edit.publish as cf_edit_publish
+import scripts.speech.transcribe as cf_speech
+from scripts import remake
 if __package__:
     from . import test_integration_entry as fixture
 else:

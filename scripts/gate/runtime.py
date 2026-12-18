@@ -12,7 +12,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from urllib.parse import quote, urlsplit
 
-from cf_gate_media import body_for, digest, file_hash, inspect_media
+from scripts.gate.media import body_for, digest, file_hash, inspect_media
 
 META = 'https://metaso.cn/api/minimax/v2/'
 UP = 'https://api.lk888.ai/v1/media/'
