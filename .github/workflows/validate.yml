@@ -23,5 +23,5 @@ jobs:
       - run: python -m py_compile remake.py media.py
       - name: Check the six-segment example without provider calls
         run: |
-          ffmpeg -v error -f lavfi -i color=s=360x640:r=5:d=48 -c:v libx264 examples/reference.mp4
+          ffmpeg -v error -f lavfi -i color=s=360x640:r=30:d=48 -c:v libx264 examples/reference.mp4
           python remake.py examples/48s.json
