@@ -1,6 +1,9 @@
 {
   "source": "reference.mp4",
   "ratio": "9:16",
+  "speech": {"mode": "none"},
+  "source_has_music": false,
+  "source_has_subtitles": false,
   "shots": [
     {
       "end": 7.5,

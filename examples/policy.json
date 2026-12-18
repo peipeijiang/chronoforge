@@ -1,0 +1,10 @@
+{
+  "prices": {
+    "MiniMax-H3": {"currency": "CNY", "unit": "second", "unit_price": "1.00"},
+    "tt-image-2.6": {"currency": "USD", "unit": "request", "unit_price": "0.50"},
+    "suno-v6": {"currency": "USD", "unit": "request", "unit_price": "0.25"}
+  },
+  "budgets": {"metaso:CNY": "0", "updrama:USD": "0"},
+  "limits": {"metaso": 2, "updrama": 1},
+  "max_creates": 0
+}

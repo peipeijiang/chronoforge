@@ -1,4 +1,4 @@
 interface:
   display_name: "ChronoForge"
-  short_description: "Remake product videos in independently editable segments"
-  default_prompt: "Use $chronoforge to adapt a reference video to my product and market, keeping each segment independently editable."
+  short_description: "Review a video batch offline, then remake and edit by segment"
+  default_prompt: "Use $chronoforge to adapt reference videos to my product and market. Show the offline batch scope and cost first. Wait for explicit approval before uploads or paid creation. Verify speech and deliver one MP4 per film; keep the edit list local."
